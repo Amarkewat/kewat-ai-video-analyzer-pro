@@ -1,0 +1,17 @@
+.venv/
+node_modules/
+dist/
+data/
+models/
+.env
+*.pyc
+__pycache__/
+.pytest_cache/
+.DS_Store
+.run/
+test-results/
+*.zip
+output/mac/*.dmg
+output/mac/*.dmg.sha256
+
+.ruff_cache/

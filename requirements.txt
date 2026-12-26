@@ -1,0 +1,17 @@
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+python-multipart>=0.0.20
+pydantic>=2.10,<3
+httpx>=0.28,<1
+psutil>=6
+numpy==2.3.2
+scipy>=1.15
+opencv-python>=4.11,<5
+scenedetect>=0.7.4,<0.8
+librosa>=0.11,<0.12
+pillow>=11
+weasyprint>=65
+pypdf>=5
+pyyaml>=6
+pytest>=8
+yt-dlp[default]
