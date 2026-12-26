@@ -1,4 +1,6 @@
 # Offline verification report
+Note: The verification artifacts linked below are not included in this public repository.
+
 
 ## Export update · 24 December 2026
 
