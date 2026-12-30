@@ -1,0 +1,5 @@
+Scene 0-5500 A single frame with a dark blue background, centered white text 'FIRST STEP' on the left side.
+Scene 5500-11000 A solid orange background with the text 'NEXT STEP' centered on the screen.
+Answer NEXT STEP
+Hindi draft पहले नोटबुक खोलें, फिर आपका नाम दृश्य में बनाएं। प्रत्येक पृष्ठ के साथ लेबल चुनें। अगर आप विशेष रूप से नोटबुक का उपयोग करते हैं, तो इसमें लेबल जारी करना अच्छा है। प्रतिक्रिया सभी विशेष नाम देखे और उपयोग में आएं।
+Seconds 24.5 max observed llama-server RSS MiB 2067

@@ -1,10 +1,11 @@
 # Offline verification report
-Note: The verification artifacts linked below are not included in this public repository.
+
+These are historical checks. The sample reports and export screenshot use controlled fixtures. Recordings, project data and full machine logs are excluded.
 
 
 ## Export update · 24 December 2026
 
-The production build, 71 backend tests, 6 frontend tests and 2 Chrome browser tests passed. The backend reported one Starlette test-client deprecation warning. The controlled project produced 38 individual file types and 9 archive types. Browser downloads of the default ZIP and the ZIP with PDFs passed integrity checks with 308 and 312 entries respectively. The standalone Markdown matched the report in both archives byte for byte. The browser also copied the full text and downloaded a single scene excerpt. See [Export Center](verification/export-center.png).
+The production build, 71 backend tests, 6 frontend tests and 2 Chrome browser tests passed. The backend reported one Starlette test-client deprecation warning. The controlled project produced 38 individual file types and 9 archive types. Browser downloads of the default ZIP and the ZIP with PDFs passed integrity checks with 308 and 312 entries respectively. The standalone Markdown matched the report in both archives byte for byte. The browser also copied the full text and downloaded a single scene excerpt. See [Export Center](docs/images/export-center.png).
 
 ## Original verification
 

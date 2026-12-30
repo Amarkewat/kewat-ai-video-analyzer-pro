@@ -1,0 +1,3 @@
+{'minutes': 5, 'wall': 69.67, 'peak_rss': 91226112, 'frames': 62, 'cuts': [0, 150000, 300000], 'errors': {}}
+{'minutes': 15, 'wall': 108.5, 'peak_rss': 91226112, 'frames': 182, 'cuts': [0, 450000, 900000], 'errors': {}}
+{'minutes': 30, 'wall': 65.78, 'peak_rss': 91226112, 'frames': 362, 'cuts': [0, 900000, 1800000], 'errors': {}}

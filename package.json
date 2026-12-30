@@ -1,6 +1,13 @@
 {
   "name": "kewat-ai-video-analyzer-pro",
   "private": true,
+  "description": "Local video analysis for macOS with multilingual transcripts, scene notes and exportable editing guides.",
+  "author": "Amar Kewat",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Amarkewat/kewat-ai-video-analyzer-pro.git"
+  },
   "version": "1.0.0",
   "type": "module",
   "scripts": {

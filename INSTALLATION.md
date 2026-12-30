@@ -9,7 +9,7 @@ Run `bash check_dependencies.sh`. The tested system uses macOS on arm64, Homebre
 Review any missing system tools before installing. The application never installs Homebrew packages automatically. An example for a clean Mac with Homebrew is below. Remove any packages already installed.
 
 ```bash
-brew install python@3.13 node@22 ffmpeg whisper-cpp tesseract pango harfbuzz deno llama.cpp
+brew install python@3.13 node@22 ffmpeg whisper.cpp tesseract pango harfbuzz deno llama.cpp
 ```
 
 The Node 22 keg may need its bin directory on PATH. Use the Homebrew instructions displayed after installation. Python 3.12 is an alternative dependency resolution path and has not been validated on this Mac.

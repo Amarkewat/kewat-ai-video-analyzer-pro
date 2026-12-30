@@ -10,9 +10,11 @@ ARCHIVE = ROOT / "Kewat-AI-Video-Analyzer-Pro-Source.zip"
 
 def sources():
     for path in (ROOT / "packaging/macos").glob("*"):
-        if path.is_file() and not path.is_symlink() and path.suffix in {
-            ".m", ".c", ".py", ".sh", ".conf", ".txt", ".md"
-        }:
+        if (
+            path.is_file()
+            and not path.is_symlink()
+            and path.suffix in {".m", ".c", ".py", ".sh", ".conf", ".txt", ".md"}
+        ):
             yield path
     guide = ROOT / "output/pdf/Kewat-AI-Mac-User-Guide-Hindi.pdf"
     if guide.is_file() and not guide.is_symlink():
@@ -28,30 +30,20 @@ def sources():
                 and p.suffix in (".py", ".ts", ".tsx", ".css", ".sh", ".svg", ".html")
             ):
                 yield p
+    # Screenshots and machine logs outside this list can contain personal data.
     for name in (
-        "benchmark.txt",
-        "benchmark-review.txt",
-        "mixed-speech.txt",
-        "mixed-speech-review.txt",
-        "test-results.txt",
-        "test-hi.pdf",
-        "workspace.png",
-        "assets.png",
-        "storage.png",
-        "confirmed.png",
-        "dashboard.png",
-        "instagram-dashboard.png",
-        "instagram.png",
-        "voice-script.png",
-        "find-tools.png",
-        "local-ai.txt",
-        "materials.png",
-        "audio-map.png",
-        "minute-timeline.png",
-        "script-shortcut.png",
-        "export-center.png",
+        "verification/benchmark-review.txt",
+        "verification/local-ai.txt",
+        "docs/USER_GUIDE.md",
+        "docs/images/dashboard.png",
+        "docs/images/export-center.png",
+        ".github/workflows/checks.yml",
+        ".github/ISSUE_TEMPLATE/bug_report.md",
+        ".github/ISSUE_TEMPLATE/feature_request.md",
+        ".github/PULL_REQUEST_TEMPLATE.md",
+        "LICENSE",
     ):
-        p = ROOT / "verification" / name
+        p = ROOT / name
         if p.is_file() and not p.is_symlink():
             yield p
     for p in ROOT.iterdir():
@@ -96,7 +88,9 @@ def main():
                 "setup.sh",
                 "package-lock.json",
                 "requirements.lock",
-                "verification/test-results.txt",
+                "LICENSE",
+                "docs/USER_GUIDE.md",
+                "README.hi.md",
             ):
                 z.getinfo(PREFIX + item)
             count = len(z.namelist())
