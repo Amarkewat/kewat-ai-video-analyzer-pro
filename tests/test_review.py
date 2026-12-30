@@ -549,3 +549,109 @@ def test_speech_hints_and_clean_script():
     assert Options(vocabulary="MPSC, मराठी, video").vocabulary.endswith("video")
     with pytest.raises(ValueError):
         Options(vocabulary="x\x00y")
+
+
+def test_hindi_repair_is_specific_to_hindi_or_urdu_speech():
+    from backend.media import needs_hindi
+
+    data = dict(result={"language": "hi"}, transcription=[{"text": "یہ ویڈیو"}])
+    assert needs_hindi(data, Options())
+    assert not needs_hindi(data, Options(translate=True))
+    assert not needs_hindi(data, Options(hindi_script=False))
+    assert not needs_hindi(data, Options(language="ar"))
+    data["result"]["language"] = "ur"
+    assert needs_hindi(data, Options())
+    data["result"]["language"] = "ar"
+    assert not needs_hindi(data, Options())
+    assert needs_hindi(data, Options(language="hi"))
+    data["transcription"][0]["text"] = "आज हम camera और प्रकाश शिकूया"
+    assert not needs_hindi(data, Options(language="hi"))
+
+
+def test_hindi_second_pass_keeps_original_audio_clock_and_english(
+    tmp_path, monkeypatch
+):
+    import wave
+    from backend import media
+    from backend.exports import render, subtitle
+    from backend.report import markdown_report
+
+    def piece(text, a, b):
+        return dict(text=text, offsets={"from": a, "to": b})
+
+    meta = dict(duration_ms=61000, audio_offset_ms=58000, channels=1)
+    write(tmp_path / "metadata/media.json", meta)
+    (tmp_path / "audio").mkdir()
+    with wave.open(str(tmp_path / "audio/speech.wav"), "wb") as f:
+        f.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+        f.writeframes(np.full(48000, 500, dtype="<i2").tobytes())
+    calls = []
+    monkeypatch.setattr(media, "locate", lambda key: key)
+    monkeypatch.setattr(media, "ff", lambda *args: None)
+
+    def run(args, timeout):
+        calls.append((args[args.index("-l") + 1], args[args.index("-m") + 1]))
+        if len(calls) == 1:
+            parts = [
+                piece("video", 0, 1000),
+                piece("یہ", 1000, 2000),
+                piece("ہے", 2000, 3000),
+            ]
+        else:
+            assert "--prompt" in args
+            parts = [
+                dict(
+                    piece("यह है", 0, 2000),
+                    tokens=[piece(" यह", 0, 1000), piece(" है", 1000, 2000)],
+                )
+            ]
+        write(
+            args[args.index("-of") + 1].with_suffix(".wav.json"),
+            dict(result={"language": "hi"}, transcription=parts),
+        )
+
+    monkeypatch.setattr(media, "run", run)
+    words = media.transcribe(tmp_path, meta, Options())
+    assert words == media.transcribe(tmp_path, meta, Options())
+    assert calls == [("auto", "base"), ("hi", "small")]
+    assert words[1]["raw"] == "یہ ہے"
+    assert words[1]["start"] == 59000
+    assert words[1]["words"][1]["start"] == 60000
+    assert render(tmp_path, "Full_Voice_Script.txt", [], words) == "video यह है"
+    assert "यह है" in subtitle(words, False)
+    report = markdown_report(tmp_path, [], words)
+    assert "video यह है" in report and "یہ" not in report
+    raw = media.transcribe(tmp_path, meta, Options(hindi_script=False))
+    assert raw[1]["text"] == "یہ" and len(calls) == 2
+
+
+@pytest.mark.parametrize("text", ["", "یہ ہے", "कुछ ہے", "लिपि।"])
+def test_failed_hindi_retry_cannot_replace_saved_speech(text, monkeypatch):
+    from backend import media
+
+    monkeypatch.setattr(media, "locate", lambda key: None)
+    part = {"text": "یہ", "offsets": {"from": 0, "to": 900}}
+    original = dict(result={"language": "hi"}, transcription=[part])
+
+    def decode(a, b, lang, model, retry):
+        assert (lang, model, retry) == ("hi", "base", True)
+        return dict(transcription=[dict(part, text=text)])
+
+    with pytest.raises(ValueError, match="Hindi"):
+        media.hindi_decode(original, 0, 900, Options(), decode)
+    assert original["transcription"][0]["text"] == "یہ"
+
+
+def test_hindi_prompt_echo_is_not_narration(monkeypatch):
+    from backend import media
+
+    monkeypatch.setattr(media, "locate", lambda key: None)
+    span = {"from": 0, "to": 1000}
+    data = {"transcription": [{"text": "یہ", "offsets": span}]}
+
+    def decode(*args, **kwargs):
+        return {"transcription": [{"text": " लिपि। यह वीडियो", "offsets": span}]}
+
+    (part,) = media.hindi_decode(data, 0, 1000, Options(), decode)["transcription"]
+    assert part["text"] == "यह वीडियो"
+    assert part["prompt_echo"] and not part["tokens"]

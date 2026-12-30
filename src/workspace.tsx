@@ -1019,10 +1019,10 @@ export function Workspace({
                     {timeBtn(w.start)}
                     <div className="flex-1">
                       <div style={{ whiteSpace: "pre-line" }}>{text(w)}</div>
-                      {w.edited && w.raw && (
+                      {w.raw && w.raw !== w.text && (
                         <details>
                           <summary>Original recognition</summary>
-                          <p>{w.raw}</p>
+                          <p dir="auto">{w.raw}</p>
                         </details>
                       )}
                       <small>

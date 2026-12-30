@@ -503,7 +503,8 @@ def run_analysis(p, opt):
         path = p / FILES[step]
         key = dict(
             transcription=[opt.language, opt.model, opt.diarize]
-            + ([opt.vocabulary.strip()] if opt.vocabulary.strip() else []),
+            + ([opt.vocabulary.strip()] if opt.vocabulary.strip() else [])
+            + ([] if opt.hindi_script else [{"hindi_script": False}]),
             frames=[opt.sampling, opt.mode],
             motion=["motion-v2", opt.mode],
             **VERSIONS,

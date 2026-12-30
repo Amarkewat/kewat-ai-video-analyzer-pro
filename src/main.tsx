@@ -422,6 +422,16 @@ function App() {
           ))}
         </div>
       )}
+      {["auto", "hi", "ur"].includes(options.language) && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={options.hindi_script !== false}
+            onChange={(e) => setOpt("hindi_script", e.target.checked)}
+          />
+          Hindi (Devanagari) · हिंदी और उर्दू की बोली हुई बात देवनागरी में लिखें
+        </label>
+      )}
       <label className="check">
         <input
           type="checkbox"

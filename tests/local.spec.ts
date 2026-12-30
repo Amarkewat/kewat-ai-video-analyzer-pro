@@ -58,6 +58,8 @@ test("live progress shows completed and remaining work at different widths", asy
 });
 
 test("offline reference to export", async ({ page }) => {
+  // Two real local vision requests can each take up to 180s on an 8 GB Mac.
+  test.setTimeout(480000);
   const errors: string[] = [];
   const external: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -107,7 +109,7 @@ test("offline reference to export", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 940 });
   await page.getByLabel("Depth").selectOption("Professional");
   await page.getByRole("button", { name: "Start analysis" }).click();
-  await expect(page.getByText("Scenes · 2")).toBeVisible({ timeout: 140000 });
+  await expect(page.getByText("Scenes · 2")).toBeVisible({ timeout: 390000 });
   const finish = page.getByRole("button", { name: "Finish available steps" });
   await finish.click();
   await expect(finish).toHaveCount(0, { timeout: 45000 });
@@ -509,4 +511,54 @@ test("a cancelled Instagram import no longer says it is waiting", async ({
   await expect(
     page.getByRole("button", { name: "Import locally" }),
   ).toBeEnabled();
+});
+
+test("Full Script offers a Hindi retry for a saved Urdu-script passage", async ({
+  page,
+}) => {
+  await page.request.get("/api/v1/session");
+  const upload = await page.request.post("/api/v1/projects", {
+    headers: { "X-Kewat": "local" },
+    multipart: {
+      file: {
+        name: "hindi-example.mp4",
+        mimeType: "video/mp4",
+        buffer: Buffer.concat([
+          readFileSync(".run/controlled.mp4"),
+          Buffer.from([0, 0, 0, 9, 102, 114, 101, 101, 0]),
+        ]),
+      },
+    },
+  });
+  const { id } = await upload.json();
+  await page.route("**/api/v1/projects/" + id, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: {
+        ...(await response.json()),
+        voice: { text: "یہ ویڈیو", edited_segments: 0 },
+      },
+    });
+  });
+  await page.route("**/projects/*/analysis", (route) =>
+    route.fulfill({ json: { id: "hindi-retry" } }),
+  );
+  await page.goto("/");
+  await page.getByTitle("Settings", { exact: true }).click();
+  await expect(page.getByLabel(/Hindi \(Devanagari\)/)).toBeChecked();
+  await page.getByTitle("Dashboard", { exact: true }).click();
+  await page
+    .getByRole("button", { name: "Full Script for hindi-example" })
+    .click();
+  const retry = page.getByRole("button", { name: "हिंदी में लिखें" });
+  await expect(retry).toBeVisible();
+  const request = page.waitForRequest((req) => req.url().endsWith("/analysis"));
+  await retry.click();
+  expect((await request).postDataJSON()).toMatchObject({
+    language: "hi",
+    hindi_script: true,
+    force: ["transcription"],
+    fill_missing: true,
+  });
 });

@@ -102,6 +102,7 @@ class Options(BaseModel):
     scene: str = ""
     report: Literal["English", "Hindi", "Marathi"] = "English"
     translate: bool = False
+    hindi_script: bool = True
     diarize: bool = False
 
 

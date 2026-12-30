@@ -85,11 +85,40 @@ export function VoiceScript(props: Data) {
   const { p, view, now, seek, player, copy, exportFile, active, go } = props;
   const voice = p.voice;
   if (!voice) return <MissingScript {...props} />;
+  const needsHindi = /\p{Script=Arabic}/u.test(voice.text);
+  const working = active?.project === p.id && active.kind === "analysis";
+  const retryHindi = () => {
+    if (
+      voice.edited_segments &&
+      !window.confirm("Re-transcribe from audio and replace your text edits?")
+    )
+      return;
+    props.analyze(["transcription"], {
+      mode: "Custom",
+      language: "hi",
+      hindi_script: true,
+      modules: p.scenes.length
+        ? ["transcription", "script"]
+        : ["transcription"],
+      fill_missing: true,
+    });
+  };
   if (view === "Full Script")
     return (
       <section className="panel voiceText">
         <div className="row between wrap">
           <div className="row wrap">
+            {needsHindi && (
+              <button
+                lang="hi"
+                className="primary"
+                disabled={!!active}
+                onClick={retryHindi}
+              >
+                <I.Languages />
+                {working ? "हिंदी तैयार हो रही है…" : "हिंदी में लिखें"}
+              </button>
+            )}
             <button className="primary" onClick={() => copy(voice.text)}>
               <I.Copy /> Copy script
             </button>
@@ -107,6 +136,11 @@ export function VoiceScript(props: Data) {
             <I.Clock3 /> Minute Timeline <I.ArrowRight />
           </button>
         </div>
+        {needsHindi && !working && p.stages.transcription?.error && (
+          <p role="alert" className="warn">
+            {p.stages.transcription.error}
+          </p>
+        )}
         <article aria-label="Full spoken text" dir="auto">
           {voice.text}
         </article>

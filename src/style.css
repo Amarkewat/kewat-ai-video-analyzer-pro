@@ -1054,6 +1054,7 @@ th {
 @media (max-width: 900px) {
   aside {
     width: 64px;
+    transition: none;
   }
   aside span,
   aside .section,

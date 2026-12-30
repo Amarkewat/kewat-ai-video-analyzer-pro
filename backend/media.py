@@ -116,6 +116,101 @@ def clean_speech(text):
     return processed, clean != text, processed != clean
 
 
+HINDI_HINT = "हिंदी भाषा में साफ़ देवनागरी लिपि।"
+ARABIC_SCRIPT = re.compile(
+    r"[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufefc]"
+)
+
+
+def needs_hindi(data, opt):
+    # Whisper can label Hindi correctly yet write the whole passage in Urdu.
+    return (
+        opt.hindi_script
+        and not opt.translate
+        and opt.language in ("auto", "hi", "ur")
+        and (opt.language != "auto" or data["result"]["language"] in ("hi", "ur"))
+        and any(ARABIC_SCRIPT.search(s["text"]) for s in data["transcription"])
+    )
+
+
+def hindi_decode(data, lo, hi, opt, recognize):
+    """Retry only affected speech, using local weights and the original audio clock."""
+    size = opt.model
+    if size in ("base", "tiny") and locate("small"):
+        size = "small"
+    out = []
+    segments = data["transcription"]
+    i = 0
+    while i < len(segments):
+        seg = segments[i]
+        i += 1
+        if not ARABIC_SCRIPT.search(seg["text"]):
+            out.append(seg)
+            continue
+        start = max(0, seg["offsets"]["from"])
+        end = min(hi - lo, seg["offsets"]["to"])
+        if end <= start:
+            continue
+        original = [seg["text"].strip()]
+        # Group neighbouring phrases. Keep English runs and long pauses intact.
+        while i < len(segments):
+            following = segments[i]
+            span = following["offsets"]
+            if (
+                not ARABIC_SCRIPT.search(following["text"])
+                or span["from"] - end > 1000
+                or span["to"] - start > 12000
+            ):
+                break
+            end = min(hi - lo, max(end, span["to"]))
+            original.append(following["text"].strip())
+            i += 1
+
+        retry = recognize(lo + start, lo + end, "hi", size, retry=True)
+        corrected = []
+        for part in retry["transcription"]:
+            a, b = part["offsets"]["from"], min(part["offsets"]["to"], end - start)
+            text = part["text"].strip()
+            if b <= a or not text:
+                continue
+            # Whisper can echo the tail of its prompt before a short phrase.
+            if not corrected:
+                for prefix in (HINDI_HINT, "देवनागरी लिपि।", "लिपि।"):
+                    if text.startswith(prefix):
+                        text = text[len(prefix) :].strip()
+                        part = dict(part, text=text, tokens=[], prompt_echo=True)
+                        break
+                if not text:
+                    continue
+            # A second pass starts at the group's origin, including token offsets.
+            part = dict(
+                part,
+                offsets={"from": start + a, "to": start + b},
+                decoder=size,
+                language="hi",
+                original="",
+            )
+            tokens = []
+            for token in part.get("tokens", []):
+                span = token.get("offsets", {})
+                if span.get("from", -1) >= 0 and span.get("to", -1) > span["from"]:
+                    token = dict(
+                        token, offsets={k: span[k] + start for k in ("from", "to")}
+                    )
+                tokens.append(token)
+            part["tokens"] = tokens
+            corrected.append(part)
+        text = " ".join(x["text"].strip() for x in corrected)
+        if not re.search("[ऄ-हक़-ॡ]", text) or ARABIC_SCRIPT.search(text):
+            raise ValueError(
+                "Hindi recognition was inconclusive. Select multilingual Whisper small "
+                "in Settings or disable Hindi (Devanagari) to keep original speech."
+            )
+        corrected[0]["original"] = " ".join(original)
+        out.extend(corrected)
+    return {**data, "transcription": out}
+
+
 def transcribe(p, meta, opt):
     model = locate(opt.model)
     if not model:
@@ -138,6 +233,66 @@ def transcribe(p, meta, opt):
     if opt.segment is not None:
         item = old[opt.segment]
         intervals = [(max(0, item["start"] - offset), item["end"] - offset)]
+
+    def recognize(a, b, language, size, retry=False):
+        suffix = "-devanagari-v2" if retry else ""
+        cached = (
+            p
+            / "transcription"
+            / (
+                f"{language}-{size}-{a}-{b}-{opt.translate}-{opt.diarize}{version}{suffix}.json"
+            )
+        )
+        if cached.exists() and opt.segment is None and "transcription" not in opt.force:
+            return read(cached)
+        with tempfile.TemporaryDirectory(dir=p / "audio") as tmp:
+            wav = Path(tmp) / "part.wav"
+            stereo = bool(opt.diarize and meta["channels"] == 2)
+            ff(
+                "-ss",
+                a / 1000,
+                "-i",
+                source(p) if stereo else path,
+                "-t",
+                (b - a) / 1000,
+                "-ar",
+                "16000",
+                "-ac",
+                2 if stereo else 1,
+                wav,
+            )
+            args = [
+                "whisper-cli",
+                "-m",
+                locate(size),
+                "-f",
+                wav,
+                "-l",
+                language,
+                "-ojf",
+                "-of",
+                wav,
+                "-t",
+                "3",
+                "-np",
+            ]
+            prompt = hints
+            if retry:
+                prompt = (HINDI_HINT + " " + hints).strip()
+            if prompt:
+                args += ["--prompt", prompt]
+            if opt.translate:
+                args += ["-tr"]
+            if stereo:
+                args += ["-di"]
+            try:
+                run(args, 900)
+            except ValueError:
+                run(args + ["-ng"], 900)
+            decoded = whisper_output(Path(str(wav) + ".json"))
+            write(cached, decoded)
+            return decoded
+
     result = []
     for n, (lo, hi) in enumerate(intervals):
         progress("Whisper " + opt.model, n, len(intervals))
@@ -147,60 +302,10 @@ def transcribe(p, meta, opt):
             samples = np.frombuffer(pcm.readframes(16 * (hi - lo)), dtype="<i2")
             if not samples.size or int(samples.max()) < 4 and int(samples.min()) > -4:
                 continue
-        cached = (
-            p
-            / "transcription"
-            / f"{opt.language}-{opt.model}-{lo}-{hi}-{opt.translate}-{opt.diarize}{version}.json"
-        )
-        if (
-            not cached.exists()
-            or opt.segment is not None
-            or "transcription" in opt.force
-        ):
-            with tempfile.TemporaryDirectory(dir=p / "audio") as tmp:
-                wav = Path(tmp) / "part.wav"
-                stereo = bool(opt.diarize and meta["channels"] == 2)
-                ff(
-                    "-ss",
-                    lo / 1000,
-                    "-i",
-                    source(p) if stereo else path,
-                    "-t",
-                    (hi - lo) / 1000,
-                    "-ar",
-                    "16000",
-                    "-ac",
-                    2 if stereo else 1,
-                    wav,
-                )
-                args = [
-                    "whisper-cli",
-                    "-m",
-                    model,
-                    "-f",
-                    wav,
-                    "-l",
-                    opt.language,
-                    "-ojf",
-                    "-of",
-                    wav,
-                    "-t",
-                    "3",
-                    "-np",
-                ]
-                if hints:
-                    args += ["--prompt", hints]
-                if opt.translate:
-                    args += ["-tr"]
-                if stereo:
-                    args += ["-di"]
-                try:
-                    run(args, 900)
-                except ValueError:
-                    run(args + ["-ng"], 900)
-                data = whisper_output(Path(str(wav) + ".json"))
-                write(cached, data)
-        data = read(cached)
+        data = recognize(lo, hi, opt.language, opt.model)
+        if needs_hindi(data, opt):
+            progress("Hindi · देवनागरी", n, len(intervals))
+            data = hindi_decode(data, lo, hi, opt, recognize)
         for seg in data["transcription"]:
             s, e = seg["offsets"]["from"], seg["offsets"]["to"]
             t = seg["text"].strip()
@@ -222,16 +327,17 @@ def transcribe(p, meta, opt):
                         start=start,
                         end=end,
                         text=t,
-                        raw=t,
+                        raw=seg.get("original", t),
                         clean=no_repeat,
                         words=timed_words(tokens, start, end, lo + offset, t),
-                        uncertain=weak or bool(seg.get("encoding_warning")),
+                        uncertain=weak
+                        or bool(seg.get("encoding_warning") or seg.get("prompt_echo")),
                         speaker=seg.get("speaker") if opt.diarize else None,
-                        language=data["result"]["language"],
+                        language=seg.get("language", data["result"]["language"]),
                         filler=filler,
                         repeated=repeated,
                         kind="Directly observed",
-                        source="Whisper " + opt.model,
+                        source="Whisper " + seg.get("decoder", opt.model),
                     )
                 )
     if opt.segment is not None:
