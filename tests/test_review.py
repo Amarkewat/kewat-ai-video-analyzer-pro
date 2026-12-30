@@ -384,8 +384,10 @@ def test_markdown_visual_only_and_repeated_ocr(tmp_path):
 
 def test_resume_hash_and_full_response(tmp_path, monkeypatch):
     import httpx, hashlib
-    from backend import models
+    from backend import core, models
 
+    # The disk space check must use the same disposable folder as the transfer.
+    monkeypatch.setattr(core, "DATA", tmp_path)
     data = b"first second third"
     monkeypatch.setattr(models, "MODELS", tmp_path)
     monkeypatch.setitem(
