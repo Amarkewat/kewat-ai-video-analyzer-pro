@@ -1,4 +1,4 @@
-KEWAT AI Video Analyzer Pro  |  Mac app 1.0
+KEWAT AI Video Analyzer Pro  |  Mac app 1.1
 Apple Silicon • macOS 27 • Personal offline build
 
 पहली बार
@@ -17,7 +17,7 @@ System Monitor में चल रहे काम पूरे होने �
 इस ऐप की लाइब्रेरी अलग है। पुराने वर्शन में Project History > Storage > Save all से बैकअप बनाएँ। नई ऐप में Project History > Import project से वही ZIP चुनें और Restore project दबाएँ। नया प्रोजेक्ट जाँचने तक पुरानी कॉपी सुरक्षित रखें।
 बैकअप का सामान्य फ़ोल्डर   ~/Downloads/Kewat Backups
 ऐप की लाइब्रेरी   ~/Library/Application Support/Kewat AI Video Analyzer Pro
-प्रोजेक्ट से जुड़ी फ़ाइलें, ट्रांसक्रिप्ट और रिपोर्ट देखने के लिए साथ दी गई हिंदी PDF के पन्ने 2 से 4 देखें। PDF के Terminal वाले निर्देश केवल सोर्स फ़ोल्डर से चलाने के लिए हैं।
+प्रोजेक्ट से जुड़ी फ़ाइलें, ट्रांसक्रिप्ट और रिपोर्ट देखने के लिए साथ दी गई हिंदी PDF के पन्ने 2 से 6 देखें। PDF के Terminal वाले निर्देश केवल सोर्स फ़ोल्डर से चलाने के लिए हैं।
 
 Notes
 The dashboard and analysis run locally. Online imports require a connection and your permission. Whisper Tiny and Base, Qwen3-VL 2B with its projector, and English, Hindi and Marathi OCR files are built in. The optional Ollama runtime is separate.

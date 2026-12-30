@@ -25,7 +25,14 @@ from .core import (
     stamp,
 )
 from .production import SKILLS, skill_files
-from .report import REPORT, markdown_report, scene_summary
+from .report import (
+    REPORT,
+    markdown_report,
+    scene_summary,
+    seo_markdown,
+    prompts_markdown,
+)
+from .creator import SEO_PATH, SEO_FILE, PROMPT_FILE
 from .voice import voice_script
 from .speakers import labeled
 
@@ -53,7 +60,9 @@ VOICE_FILES = [
 ]
 FILES.extend(VOICE_FILES)
 FILES.append("Audio_Events.csv")
-FILES.append(REPORT)
+FILES.extend([REPORT, PROMPT_FILE])
+# Unlike the scene prompts, publishing metadata is an optional saved draft.
+OPTIONAL_FILES = [SEO_FILE]
 
 
 def dumps(obj):
@@ -252,14 +261,23 @@ def available(p):
         for segment in read(p / "transcription/segments.json", [])
     )
     out = []
-    for file in FILES + PACKS:
+    has_seo = have(SEO_PATH)
+    for file in FILES + OPTIONAL_FILES + PACKS:
         if "Transcription" in file or "Subtitles" in file or file in VOICE_FILES:
             if not has_speech:
                 continue
-        elif file == "Complete_Project.zip" or (file == REPORT and has_speech):
+        elif file == SEO_FILE:
+            if not has_seo:
+                continue
+        elif file == "Complete_Project.zip" or (
+            file == REPORT and (has_speech or has_seo)
+        ):
             pass
         elif not have("visual-script/scenes.json"):
             continue
+        elif file == PROMPT_FILE:
+            if not read(p / "metadata/media.json", {}).get("video"):
+                continue
         elif "Blueprint" in file or "Editing_Prompt" in file:
             if not have("recreation/blueprint.json"):
                 continue
@@ -281,6 +299,10 @@ def render(p, name, scenes, words):
     title = stem.replace("_", " ")
     if name == REPORT:
         return markdown_report(p, scenes, words)
+    if name == SEO_FILE:
+        return seo_markdown(read(p / SEO_PATH))
+    if name == PROMPT_FILE:
+        return prompts_markdown(p, scenes)
     if name == "Audio_Events.csv":
         sound = read(p / "audio-analysis/sound.json", {})
         events = sound.get("events", []) + [
@@ -489,7 +511,9 @@ def export(p, name, *, include_pdfs=False):
     dest = p / "exports" / name
     # Voice-only downloads do not need to parse the entire frame analysis.
     speech_only = (
-        name in VOICE_FILES or name.startswith("Subtitles.") or "Transcription." in name
+        name in VOICE_FILES + [SEO_FILE]
+        or name.startswith("Subtitles.")
+        or "Transcription." in name
     )
     scenes = [] if speech_only else read(p / "visual-script/scenes.json", [])
     words = labeled(p, read(p / "transcription/segments.json", []))
@@ -559,7 +583,7 @@ def export(p, name, *, include_pdfs=False):
                     items = [
                         item
                         for item in files
-                        if item in FILES
+                        if item in FILES + OPTIONAL_FILES
                         and item.startswith(prefixes.get(name, ("",)))
                         and (not complete or include_pdfs or not item.endswith(".pdf"))
                     ]
@@ -608,7 +632,7 @@ def validate_member(rel):
             raise ValueError("Invalid frame")
     elif rel.parts[0] == "exports":
         if len(rel.parts) != 2 or (
-            rel.name not in FILES + PACKS
+            rel.name not in FILES + OPTIONAL_FILES + PACKS
             and not (rel.stem in SKILLS and rel.suffix in (".zip", ".md"))
         ):
             raise ValueError("Unknown export file")

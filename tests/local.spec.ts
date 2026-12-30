@@ -562,3 +562,201 @@ test("Full Script offers a Hindi retry for a saved Urdu-script passage", async (
     fill_missing: true,
   });
 });
+
+test("YouTube SEO works from a topic without uploading a file", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/state", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), projects: [], jobs: [] },
+    });
+  });
+  await page.route("**/api/v1/events", (route) =>
+    route.fulfill({ status: 204 }),
+  );
+  await page.goto("/");
+  await page
+    .locator(".creatorShortcuts")
+    .getByRole("button", { name: /SEO Generator/ })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Generate SEO" }),
+  ).toBeDisabled();
+  await page.getByLabel("Video topic").fill("मोबाइल फोटोग्राफी");
+  await page.getByLabel("Focus keywords").fill("कैमरा, फोटो, कैमरा");
+  await page.getByLabel("SEO language").selectOption("Hindi");
+  await page.getByRole("button", { name: "Generate SEO" }).click();
+  await expect(page.getByLabel("Title 1", { exact: true })).toHaveValue(
+    /मोबाइल फोटोग्राफी/,
+  );
+  await expect(page.getByLabel("Hashtags", { exact: true })).toHaveValue(
+    /#कैमरा/,
+  );
+  await page.screenshot({
+    path: ".run/creator-checks/topic.png",
+    fullPage: true,
+  });
+});
+
+test("Project SEO and per-shot prompts persist and match the downloaded text", async ({
+  page,
+}) => {
+  await page.request.get("/api/v1/session");
+  const upload = await page.request.post("/api/v1/projects", {
+    headers: { "X-Kewat": "local" },
+    multipart: {
+      file: {
+        name: "creator-demo.mp4",
+        mimeType: "video/mp4",
+        buffer: Buffer.concat([
+          readFileSync(".run/controlled.mp4"),
+          Buffer.from([0, 0, 0, 10, 102, 114, 101, 101, 0, 0]),
+        ]),
+      },
+    },
+  });
+  expect(upload.ok()).toBeTruthy();
+  const { id } = await upload.json();
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).hostname !== "127.0.0.1") requests.push(r.url());
+  });
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (value: string) => {
+          document.body.dataset.clip = value;
+        },
+      },
+    }),
+  );
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Full Script for creator-demo" })
+    .waitFor();
+  await page.screenshot({ path: ".run/creator-checks/dashboard.png" });
+  await page
+    .locator(".creatorShortcuts")
+    .getByRole("button", { name: /SEO Generator/ })
+    .click();
+  await page.getByLabel("Video topic").fill("Light for indoor plants");
+  await page.getByLabel("Focus keywords").fill("Plant care, window light");
+  await page.getByRole("button", { name: "Generate SEO" }).click();
+  const title = page.getByLabel("Title 1", { exact: true });
+  await expect(title).toHaveValue(/Light for indoor plants/, {
+    timeout: 15000,
+  });
+  const edited = "Three ways to light indoor plants";
+  await title.fill(edited);
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText(/Edited · English/)).toBeVisible();
+  await page.getByRole("button", { name: "Copy title 1" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-clip", edited);
+  const seoFile = page.waitForEvent("download");
+  await page.getByRole("button", { name: "MD", exact: true }).click();
+  expect(readFileSync((await (await seoFile).path())!, "utf-8")).toContain(
+    edited,
+  );
+  await page.getByTitle("Scene to AI Prompt", { exact: true }).click();
+  await page
+    .getByRole("button", { name: "Analyze scenes", exact: true })
+    .click();
+  const first = page.getByRole("button", { name: "Prompts for S001" });
+  await expect(first).toHaveAttribute("aria-pressed", "true", {
+    timeout: 60000,
+  });
+  await expect(page.locator(".promptCard").first()).toContainText("FIRST STEP");
+  await page.getByRole("button", { name: "Prompts for S002" }).click();
+  await expect(page.locator(".promptCard").first()).toContainText("NEXT STEP");
+  await page.getByLabel("Visual style").selectOption("Cinematic");
+  await page.getByLabel("Aspect ratio").selectOption("9:16");
+  await page.getByLabel("Creative direction").fill("Warm evening light");
+  await page.getByRole("button", { name: "Apply to all" }).click();
+  const video = page.locator(".promptCard p").last();
+  await expect(video).toContainText("5.5-second 9:16 shot");
+  await expect(video).toContainText("Warm evening light");
+  await page
+    .getByRole("button", { name: "Copy video prompt", exact: true })
+    .click();
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-clip",
+    await video.innerText(),
+  );
+  await page.screenshot({ path: ".run/creator-checks/prompts.png" });
+  const getting = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download all MD" }).click();
+  const file = await getting;
+  expect(file.suggestedFilename()).toBe("Scene_AI_Prompts.md");
+  const all = readFileSync((await file.path())!, "utf8");
+  expect(all).toContain("FIRST STEP");
+  expect(all).toContain(await video.innerText());
+  await page.getByRole("button", { name: "View scene" }).click();
+  await expect(page.locator(".scene.current")).toContainText("S002");
+  await page.reload();
+  await page.getByTitle("SEO Generator", { exact: true }).click();
+  await expect(title).toHaveValue(edited);
+  const md = await page.request.get("/api/v1/projects/" + id + "/markdown");
+  const text = await md.json();
+  expect(text).toContain(edited);
+  expect(text).toContain("Warm evening light");
+  for (const view of ["Scene to AI Prompt", "SEO Generator"]) {
+    await page.getByTitle(view, { exact: true }).click();
+    await page.setViewportSize({ width: 390, height: 850 });
+    await expect(page.locator(".creator")).toBeVisible();
+    await expect
+      .poll(() =>
+        page.locator("main").evaluate((el) => el.scrollWidth <= el.clientWidth),
+      )
+      .toBe(true);
+    await page.screenshot({
+      path:
+        ".run/creator-checks/" +
+        (view === "SEO Generator" ? "seo" : "shots") +
+        "-mobile.png",
+    });
+  }
+  expect(requests).toEqual([]);
+});
+
+test("Scene to AI Prompt imports a first video without starting a full analysis", async ({
+  page,
+}) => {
+  let imported = false;
+  await page.route("**/api/v1/state", async (route) => {
+    const response = await route.fetch();
+    if (imported) return route.fulfill({ response });
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), projects: [], jobs: [] },
+    });
+  });
+  const analyses: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/analysis")) analyses.push(r.url());
+  });
+  await page.goto("/");
+  await page
+    .locator(".creatorShortcuts")
+    .getByRole("button", { name: /Scene to AI Prompt/ })
+    .click();
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Choose video", exact: true }).click();
+  imported = true;
+  await (
+    await chooser
+  ).setFiles({
+    name: "direct-scene-demo.mp4",
+    mimeType: "video/mp4",
+    buffer: Buffer.concat([
+      readFileSync(".run/controlled.mp4"),
+      Buffer.from([0, 0, 0, 11, 102, 114, 101, 101, 0, 0, 0]),
+    ]),
+  });
+  await expect(
+    page.getByRole("button", { name: "Analyze scenes", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".heading")).toContainText("direct-scene-demo");
+  expect(analyses).toEqual([]);
+});

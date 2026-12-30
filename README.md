@@ -1,6 +1,6 @@
 # Kewat AI Video Analyzer Pro
 
-[हिंदी में शुरू करें](README.hi.md) · [Installation](INSTALLATION.md) · [User guide](docs/USER_GUIDE.md) · [Troubleshooting](TROUBLESHOOTING.md) · [MIT license](LICENSE)
+[हिंदी में शुरू करें](README.hi.md) · [Download Hindi guide (PDF)](https://github.com/Amarkewat/kewat-ai-video-analyzer-pro/releases/download/v1.1.0/Kewat-AI-Mac-User-Guide-Hindi.pdf) · [Installation](INSTALLATION.md) · [User guide](docs/USER_GUIDE.md) · [Troubleshooting](TROUBLESHOOTING.md) · [MIT license](LICENSE)
 
 A local video analysis studio for Apple Silicon Macs. Open a recording, read the entire narration in one click, check how quickly each minute is spoken, and inspect the cuts, captions and sound behind a scene. Export the results as a readable Markdown report or a collection of files.
 
@@ -53,6 +53,12 @@ Open the address printed by the launcher, usually [127.0.0.1:8765](http://127.0.
 
 **Quick** samples lightly. **Professional** adds motion, sound and production steps. **Deep** uses denser sampling. **Custom** lets you select modules. On an 8 GB Mac, start with Full Script or a small set of modules. Local vision can take considerably longer when memory is limited.
 
+## Prepare a YouTube upload or a new scene
+
+Open **SEO Generator** on Dashboard to start from a topic, or open it from **Full Script** to work with your saved video. Get three title ideas, a description, tags and hashtags. A quick draft uses the existing wording. **Local AI** can rewrite the metadata in English, Hindi or Marathi using an installed model. You can edit and save project drafts. Neither mode queries YouTube search traffic or publishes anything.
+
+**Scene to AI Prompt** creates a still image prompt and a timed video prompt for each visual scene. Pick a scene, change the visual style or aspect ratio, then copy either prompt or download all of them. See the [step-by-step guide](docs/USER_GUIDE.md#publishing-and-scene-prompts).
+
 ## Export and manage storage
 
 ![Export Center with Markdown, ZIP and asset options](docs/images/export-center.png)
@@ -79,7 +85,7 @@ Review names, numbers, overlapping speech and translated wording against playbac
 - **Media** — FFmpeg, FFprobe, OpenCV, PySceneDetect and Tesseract with English, Hindi and Marathi dictionaries.
 - **Speech and AI** — whisper.cpp for speech, llama.cpp with optional Qwen3-VL 2B weights for visual and text work, and optional Ollama support. Generated report language can be English, Hindi or Marathi.
 
-See [architecture](ARCHITECTURE.md), [feature status](STATUS.md), [offline measurements](OFFLINE_VERIFICATION.md), [local DMG build](packaging/macos/README.md) and the [Hindi PDF guide](output/pdf/Kewat-AI-Mac-User-Guide-Hindi.pdf). The PDF uses an example Desktop folder. Substitute your actual clone directory.
+See [architecture](ARCHITECTURE.md), [feature status](STATUS.md), [offline measurements](OFFLINE_VERIFICATION.md), [local DMG build](packaging/macos/README.md) and the [Hindi PDF guide](output/pdf/Kewat-AI-Mac-User-Guide-Hindi.pdf). The seven-page guide includes the Mac startup steps, Hindi transcription, creator tools, backups and troubleshooting.
 
 ## Development
 

@@ -1758,3 +1758,267 @@ button.dangerButton:hover:not(:disabled) {
     display: none;
   }
 }
+
+/* Publishing tools */
+.creatorShortcuts,
+.creatorFields,
+.promptFields,
+.promptWorkspace {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.creatorShortcuts {
+  margin-top: 20px;
+  gap: 20px;
+}
+.creatorShortcuts button {
+  padding: 16px 20px;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  gap: 14px;
+}
+.creatorShortcuts button > span:nth-child(2) {
+  flex: 1;
+}
+.creatorShortcuts button > svg.lucide {
+  color: var(--sub);
+}
+.creatorShortcuts button:hover > svg.lucide {
+  color: var(--accent);
+}
+.creatorShortcuts b {
+  font-size: 14px;
+}
+.creatorShortcuts small,
+.promptList small {
+  display: block;
+  margin-top: 3px;
+}
+.creatorIcon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  color: var(--accent);
+  background: var(--hint);
+  flex: none;
+}
+.creatorIcon svg.lucide {
+  width: 22px;
+  height: 22px;
+}
+.creator > .panel {
+  gap: 20px;
+}
+.creator small {
+  line-height: 1.55;
+}
+.creatorHelp {
+  flex: 1 1 240px;
+}
+.creator h3 {
+  font-size: 17px;
+}
+.creator .row {
+  min-width: 0;
+}
+.creator textarea {
+  resize: vertical;
+  line-height: 1.65;
+}
+.creator input,
+.creator textarea,
+.creator select {
+  padding: 11px 13px;
+}
+.creatorForm > .row:first-child,
+.seoResults > .row:first-child {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+.titleIdea {
+  margin-top: 10px;
+}
+.titleIdea input {
+  margin: 0;
+  flex: 1;
+}
+.titleIdea small {
+  min-width: 49px;
+  text-align: right;
+}
+.titleIdea > span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+  background: var(--hint);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.promptFields {
+  grid-template-columns: 1fr 0.8fr 1.5fr auto;
+  align-items: end;
+  gap: 12px;
+}
+.promptFields button {
+  min-height: 44px;
+}
+.promptWorkspace {
+  grid-template-columns: 202px minmax(0, 1fr);
+  align-items: start;
+}
+.promptNav {
+  padding: 12px;
+  position: sticky;
+  top: 10px;
+}
+.promptNav input {
+  margin: 0 0 10px;
+}
+.promptList {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 59vh;
+  overflow: auto;
+}
+.promptList button {
+  padding: 8px;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 10px;
+  background: none;
+  border-color: transparent;
+}
+.promptList button[aria-pressed="true"] {
+  background: var(--hint);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  color: var(--accent);
+}
+.promptList img {
+  width: 59px;
+  height: 43px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.promptList small {
+  font-size: 11px;
+}
+.promptBody {
+  min-width: 0;
+  gap: 14px;
+}
+.sceneFocus {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 16px;
+}
+.sceneFocus img {
+  border-radius: 10px;
+  width: 39%;
+  height: 158px;
+  object-fit: contain;
+  background: #090c11;
+}
+.sceneFocus .stack {
+  gap: 12px;
+  align-items: flex-start;
+}
+.promptSource {
+  font-size: 12px;
+  color: var(--accent);
+  background: var(--hint);
+  padding: 3px 10px;
+  border-radius: 6px;
+}
+.promptCard .row svg {
+  color: var(--accent);
+}
+.promptCard h3 {
+  font-size: 15px;
+}
+.promptCard p {
+  margin-top: 14px;
+  line-height: 1.75;
+  font-size: 14px;
+  color: var(--fg);
+}
+.creatorEmpty {
+  align-items: flex-start;
+}
+@media (max-width: 1100px) {
+  .promptFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .promptWorkspace {
+    grid-template-columns: 172px minmax(0, 1fr);
+  }
+  .sceneFocus {
+    gap: 14px;
+  }
+  .promptList img {
+    width: 44px;
+    height: 38px;
+  }
+}
+@media (max-width: 780px) {
+  .creatorShortcuts {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .promptWorkspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .promptNav {
+    position: static;
+  }
+  .promptList {
+    flex-direction: row;
+    max-height: none;
+  }
+  .promptList button {
+    flex: none;
+  }
+}
+@media (max-width: 650px) {
+  .creatorFields,
+  .promptFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .titleIdea {
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+  }
+  .titleIdea input {
+    flex: 1 1 calc(100% - 42px);
+  }
+  .titleIdea small {
+    margin-left: auto;
+  }
+  .sceneFocus {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .sceneFocus img {
+    width: 100%;
+  }
+  .creatorShortcuts button {
+    padding: 12px;
+    gap: 10px;
+  }
+  .creatorIcon {
+    width: 34px;
+    height: 34px;
+  }
+  .creator .panel {
+    padding: 15px;
+  }
+}

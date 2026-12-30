@@ -68,6 +68,11 @@ def dispatch(job):
                 ("\n".join(f"{k}: {v}" for k, v in errors.items()), job["id"]),
             )
         return {}
+    if kind == "seo":
+        from .creator import generate_seo, SEOInput
+
+        generate_seo(p, SEOInput.model_validate(args))
+        return {}
     if kind == "speakers":
         from .speakers import suggest
 

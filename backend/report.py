@@ -5,6 +5,7 @@ from collections import Counter, defaultdict
 
 from .core import read, stamp
 from .voice import voice_script
+from .creator import SEO_PATH, scene_prompts
 
 REPORT = "Complete_Video_Analysis.md"
 
@@ -123,6 +124,45 @@ def cue_lines(cue, index, shared):
     return lines
 
 
+def seo_markdown(draft):
+    content = draft["content"]
+    sections = [
+        "## YouTube SEO",
+        "### Title ideas",
+        *[literal(title) for title in content["titles"]],
+    ]
+    for key in ("description", "tags", "hashtags"):
+        sections.extend(["### " + key.capitalize(), literal(content[key])])
+    return "\n\n".join(sections) + "\n"
+
+
+def prompt_markdown(row):
+    return "\n\n".join(
+        [
+            "#### Image prompt",
+            literal(row["image"]),
+            "#### Video prompt",
+            literal(row["video"]),
+        ]
+    )
+
+
+def prompts_markdown(p, scenes):
+    rows = scene_prompts(p, scenes, read(p / "metadata/media.json", {}))
+    lines = ["# Scene to AI Prompt"]
+    for scene, row in zip(scenes, rows):
+        lines.extend(
+            [
+                "## "
+                + inline(row["scene_id"])
+                + " · "
+                + interval(scene["start_time_ms"], scene["end_time_ms"]),
+                prompt_markdown(row),
+            ]
+        )
+    return "\n\n".join(lines) + "\n"
+
+
 def markdown_report(p, scenes, words, scene_id=None):
     """Build the complete report or a self-contained excerpt for one reference shot."""
     meta = read(p / "metadata/media.json")
@@ -131,7 +171,8 @@ def markdown_report(p, scenes, words, scene_id=None):
         if not scenes:
             raise ValueError("Scene not found in this project.")
     voice = voice_script(words, meta["duration_ms"]) if scene_id is None else None
-    if not scenes and not voice:
+    seo = read(p / SEO_PATH) if scene_id is None else None
+    if not scenes and not voice and not seo:
         raise ValueError("Transcribe the audio or analyze scenes first.")
 
     heading = (
@@ -164,6 +205,8 @@ def markdown_report(p, scenes, words, scene_id=None):
                 )
         else:
             lines.append("No transcribed speech available.")
+    if seo:
+        lines.extend(["", seo_markdown(seo)])
     if not scenes:
         return "\n".join(lines) + "\n"
 
@@ -183,8 +226,11 @@ def markdown_report(p, scenes, words, scene_id=None):
     for item in read(p / "asset-prompts/assets.json", []):
         assets[item.get("scene_id")].append(item)
     lines.extend(["", "## Scene breakdown"])
-    for scene in scenes:
+    prompts = scene_prompts(p, scenes, meta)
+    for index, scene in enumerate(scenes):
         lines.extend(["", scene_summary(scene)])
+        if prompts:
+            lines.extend(["", prompt_markdown(prompts[index])])
         lines.extend(
             asset_lines(
                 assets.get(scene["scene_id"]) or scene.get("asset_requirements", [])

@@ -51,6 +51,15 @@ from .models import catalog, status
 from .production import EDITORS, SKILLS
 from .remote import normalize_source
 from .voice import voice_script
+from .creator import (
+    SEO_PATH,
+    PROMPT_PATH,
+    SEOInput,
+    SEOContent,
+    PromptSettings,
+    build_seo,
+    scene_prompts,
+)
 from .speakers import assign, labeled
 from .storage import project_storage, remove_project, backup_root
 
@@ -226,7 +235,9 @@ async def bad(request, e):
 @app.exception_handler(sqlite3.OperationalError)
 async def unavailable(request, exc):
     return JSONResponse(
-        {"detail": "Local database unavailable. Check access to the data folder and try again."},
+        {
+            "detail": "Local database unavailable. Check access to the data folder and try again."
+        },
         503,
     )
 
@@ -423,6 +434,8 @@ def details(pid: str):
             ("blueprint", "recreation/blueprint.json", {}),
             ("sound", "audio-analysis/sound.json", {}),
             ("chat", "metadata/chat.json", []),
+            ("seo", SEO_PATH, None),
+            ("prompt_settings", PROMPT_PATH, {}),
         ]
     }
     result["applicable"] = applicable(result["meta"])
@@ -431,6 +444,29 @@ def details(pid: str):
     result["voice"] = voice_script(result["transcript"], result["meta"]["duration_ms"])
     result["pending"] = pending(p, result["meta"], result["stages"])
     return dict(id=pid, **result, exports=available(p))
+
+
+@app.post(BASE + "/seo")
+def topic_draft(body: SEOInput):
+    if body.options is not None:
+        raise ValueError("Select a project for local AI.")
+    return build_seo(None, body)
+
+
+@app.post(BASE + "/projects/{pid}/seo")
+def youtube_draft(pid: str, body: SEOInput):
+    project(pid)
+    return enqueue(pid, "seo", body.model_dump())
+
+
+@app.get(BASE + "/projects/{pid}/scene-prompts")
+def prompt_list(pid: str):
+    p = project(pid)
+    return scene_prompts(
+        p,
+        read(p / "visual-script/scenes.json", []),
+        read(p / "metadata/media.json", {}),
+    )
 
 
 @app.get(BASE + "/projects/{pid}/media")
@@ -575,6 +611,17 @@ def edit(pid: str, body: dict):
         return dict(id=dup)
     if action == "delete":
         return remove_project(pid, body)
+    if action == "seo":
+        saved = read(p / SEO_PATH)
+        if not saved:
+            raise ValueError("Generate a draft first.")
+        saved["content"] = SEOContent.model_validate(value).model_dump()
+        saved["engine"] = "Edited"
+        write(p / SEO_PATH, saved)
+        return {}
+    if action == "prompt_settings":
+        write(p / PROMPT_PATH, PromptSettings.model_validate(value).model_dump())
+        return {}
     if action == "check":
         path = p / "asset-prompts/checklist.json"
         write(path, read(path, {}) | {body["key"]: bool(value)})

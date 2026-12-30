@@ -64,6 +64,8 @@ import {
   Check,
   MessageSquare,
   Focus,
+  Youtube,
+  Clapperboard,
 } from "lucide-react";
 export const I = {
   ArrowRight,
@@ -130,6 +132,8 @@ export const I = {
   Check,
   MessageSquare,
   Focus,
+  Youtube,
+  Clapperboard,
 };
 export const groups = [
   {
@@ -179,6 +183,8 @@ export const groups = [
   {
     name: "Production",
     pages: [
+      "SEO Generator",
+      "Scene to AI Prompt",
       "Asset Library",
       "Asset Prompts",
       "Recreation Blueprint",
@@ -187,7 +193,17 @@ export const groups = [
       "AI Assistant",
       "Export Center",
     ],
-    icons: [Image, Component, Layers3, Boxes, LibraryBig, Bot, PackageOpen],
+    icons: [
+      Youtube,
+      Clapperboard,
+      Image,
+      Component,
+      Layers3,
+      Boxes,
+      LibraryBig,
+      Bot,
+      PackageOpen,
+    ],
   },
   {
     name: "System",

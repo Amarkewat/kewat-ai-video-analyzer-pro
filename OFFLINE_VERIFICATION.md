@@ -3,6 +3,12 @@
 These are historical checks. The sample reports and export screenshot use controlled fixtures. Recordings, project data and full machine logs are excluded.
 
 
+## Creator tools in 1.1.0
+
+The production build, 87 backend tests, 7 frontend tests and 9 browser workflows passed on the development Mac. The backend reported one Starlette test-client deprecation warning. The creator workflows covered topic-only SEO, project edits, import from the prompt screen, per-scene prompts and downloaded text. The backup round trip preserved the SEO draft and the prompt settings. Tests use a temporary library selected before the backend loads.
+
+These checks use controlled examples. They do not measure YouTube ranking performance, accuracy on a particular channel or the output quality of an external image or video generator.
+
 ## Export update · 24 December 2026
 
 The production build, 71 backend tests, 6 frontend tests and 2 Chrome browser tests passed. The backend reported one Starlette test-client deprecation warning. The controlled project produced 38 individual file types and 9 archive types. Browser downloads of the default ZIP and the ZIP with PDFs passed integrity checks with 308 and 312 entries respectively. The standalone Markdown matched the report in both archives byte for byte. The browser also copied the full text and downloaded a single scene excerpt. See [Export Center](docs/images/export-center.png).

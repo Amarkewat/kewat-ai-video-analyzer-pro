@@ -1,3 +1,4 @@
+import { ScenePrompts } from "./creator";
 import { SoundMap } from "./sound";
 import { MaterialLibrary, MaterialDownload } from "./materials";
 import { ExportCenter } from "./exports";
@@ -252,6 +253,12 @@ export function Workspace({
                 Full Script
               </button>
             )}
+          {["Visual Script", "Scene Explorer"].includes(view) &&
+            p.meta.video && (
+              <button onClick={() => go("Scene to AI Prompt")}>
+                <I.Clapperboard /> Scene to AI Prompt
+              </button>
+            )}
           {downloads[view] && p.exports.includes(downloads[view]) && (
             <button onClick={() => exportFile(downloads[view])}>
               <I.Download /> Download{" "}
@@ -480,6 +487,24 @@ export function Workspace({
       />
     );
 
+  if (view === "Scene to AI Prompt")
+    return (
+      <ScenePrompts
+        key={p.id}
+        {...{
+          p,
+          go,
+          copy,
+          seek,
+          now,
+          active,
+          analyze,
+          edit,
+          exportFile,
+          aiReady,
+        }}
+      />
+    );
   if (view === "Asset Library")
     return (
       <MaterialLibrary

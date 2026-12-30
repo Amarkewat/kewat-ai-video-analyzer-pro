@@ -132,9 +132,14 @@ export function VoiceScript(props: Data) {
               <I.Download /> Download TXT
             </button>
           </div>
-          <button className="link" onClick={() => go("Minute Timeline")}>
-            <I.Clock3 /> Minute Timeline <I.ArrowRight />
-          </button>
+          <div className="row wrap">
+            <button className="link" onClick={() => go("SEO Generator")}>
+              <I.Youtube /> SEO Generator
+            </button>
+            <button className="link" onClick={() => go("Minute Timeline")}>
+              <I.Clock3 /> Minute Timeline <I.ArrowRight />
+            </button>
+          </div>
         </div>
         {needsHindi && !working && p.stages.transcription?.error && (
           <p role="alert" className="warn">

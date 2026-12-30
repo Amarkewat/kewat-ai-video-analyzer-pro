@@ -4,7 +4,6 @@ import io
 import json
 import os
 import shutil
-import tempfile
 import time
 import zipfile
 
@@ -12,10 +11,6 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 from pypdf import PdfReader
-
-tmp = tempfile.TemporaryDirectory(prefix="kewat-unit-")
-os.environ["KEWAT_DATA"] = tmp.name
-import os
 
 from fixture import fixture
 
@@ -53,6 +48,12 @@ from backend.models import Description, Local, locate
 from backend.production import EDITORS, SKILLS, blueprint, skill_files
 from backend.remote import check
 
+
+if (
+    os.path.realpath(os.environ.get("KEWAT_DATA", ".")) != str(DATA)
+    or not DATA.name.startswith("kewat-unit-")
+):
+    raise RuntimeError("Integration tests require the temporary library in conftest.py")
 init()
 
 
@@ -792,3 +793,26 @@ def test_materials_include_real_frames_text_audio(example):
             "Asset_Checklist.csv",
         } <= set(z.namelist())
         assert not any("original/" in file for file in z.namelist())
+
+
+def test_creator_drafts_in_complete_export_and_project_backup(example, tmp_path):
+    from backend.core import read, write
+    from backend.creator import (
+        PROMPT_FILE, PROMPT_PATH, SEO_FILE, SEO_PATH, SEOInput, generate_seo,
+    )
+
+    p = tmp_path / "creator"
+    shutil.copytree(example, p)
+    generate_seo(p, SEOInput(topic="How to read title cards", keywords="captions"))
+    write(p / PROMPT_PATH, {"style": "Watercolor", "ratio": "9:16"})
+    export(p, "Complete_Video_Analysis.zip")
+    with zipfile.ZipFile(p / "exports/Complete_Video_Analysis.zip") as archive:
+        assert "How to read title cards" in archive.read(SEO_FILE).decode()
+        prompts = archive.read(PROMPT_FILE).decode()
+        assert "9:16" in prompts and prompts.count("#### Video prompt") == 2
+        full = archive.read("Complete_Video_Analysis.md").decode()
+        assert "## YouTube SEO" in full and full.count("#### Image prompt") == 2
+    export(p, "Complete_Project.zip")
+    restored = project(restore(p / "exports/Complete_Project.zip")["id"])
+    assert read(p / SEO_PATH) == read(restored / SEO_PATH)
+    assert read(p / PROMPT_PATH) == read(restored / PROMPT_PATH)

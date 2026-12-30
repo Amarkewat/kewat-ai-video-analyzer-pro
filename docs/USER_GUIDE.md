@@ -1,6 +1,6 @@
 # Kewat AI Video Analyzer Pro user guide
 
-[Overview](../README.md) · [Installation](../INSTALLATION.md) · [Troubleshooting](../TROUBLESHOOTING.md) · [हिंदी](../README.hi.md)
+[Overview](../README.md) · [Installation](../INSTALLATION.md) · [Troubleshooting](../TROUBLESHOOTING.md) · [हिंदी](../README.hi.md) · [हिंदी गाइड (PDF)](../output/pdf/Kewat-AI-Mac-User-Guide-Hindi.pdf)
 
 ## Find a tool
 
@@ -18,6 +18,22 @@ Select **Find tools** in the header or press **⌘ K**. Search for a feature suc
 ## Read progress
 
 The top bar shows the percentage complete and remaining for the current stage whenever its total is known. Local vision counts saved scenes, including reusable results. Retrying a single scene counts just that scene. The percentage changes to the next stage as work advances. Stages without a measured total show their name and a spinner. The separate **Review steps** bar counts completed analysis steps for the project. Neither percentage predicts elapsed time.
+
+## Publishing and scene prompts
+
+### YouTube SEO Generator
+
+1. Open **SEO Generator** on the Dashboard or under **Production**. With a video open, it uses the edited transcript, falling back to scene notes, visual descriptions or OCR. If the project has no text, enter a video topic and any important keywords. Without a project you can still make a temporary topic draft.
+2. Enter comma-separated **Focus keywords** if you need specific names or terms. **Quick draft** uses local templates and keeps excerpts in their original language. Choose **Local AI** for a rewrite in the selected language. This uses the configured llama.cpp or Ollama model and may take longer. No external search, upload or live ranking data is involved.
+3. Select **Generate SEO**. Review all three title options, the description, comma-separated tags and hashtags. Each section has its own copy control. Edit any field and choose **Save changes** to update the project. **Regenerate SEO** replaces the last draft after generation succeeds.
+4. Use **Copy all** or **TXT** to take the current text, including unsaved edits. The saved project version is also available in **Export Center** as `YouTube_SEO.md`. For a temporary draft, copy or download the text before leaving the page.
+
+### Scene to AI Prompt
+
+1. Choose a video and open **Scene to AI Prompt**. If the project has no scenes, **Analyze scenes** detects cuts and extracts frames, color, OCR and motion. **Analyze with local vision** adds descriptions when an installed visual model is available.
+2. Pick a scene by thumbnail, search by scene ID or wording, or open the tool from the current playhead in **Visual Script**. Review the source badge. A frame reference prompt needs the scene image or a more specific description. Use **Analyze this scene** when available to add detail with local vision.
+3. The image prompt describes the composition. The video prompt adds duration, action and camera direction. Adjust **Visual style**, **Aspect ratio** or **Creative direction** and select **Apply to all**. These settings are saved in the project. The prompts are instructions for an image or video generator. They do not create or upload media.
+4. Copy one prompt, both prompts or the full set. **Download all MD** exports `Scene_AI_Prompts.md`. The Markdown analysis and complete analysis ZIP include the prompts and any saved SEO draft. A single scene excerpt excludes project-wide SEO.
 
 ## Export a report or a single scene
 

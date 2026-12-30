@@ -206,7 +206,7 @@ def update():
     with (CONTENTS / "Info.plist").open("wb") as file:
         plistlib.dump(dict(CFBundleName=NAME, CFBundleDisplayName=NAME, CFBundlePackageType="APPL",
             CFBundleExecutable="Kewat", CFBundleIdentifier="com.kewatai.videoanalyzerpro",
-            CFBundleShortVersionString="1.0.0", CFBundleVersion="1",
+            CFBundleShortVersionString="1.1.0", CFBundleVersion="2",
             CFBundleIconFile="Kewat.icns", LSMinimumSystemVersion="27.0",
             LSUIElement=True, NSHighResolutionCapable=True,
             NSDownloadsFolderUsageDescription="Save verified backups to your Downloads folder."), file)

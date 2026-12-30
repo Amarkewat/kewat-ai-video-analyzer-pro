@@ -1,3 +1,4 @@
+import { SEOGenerator } from "./creator";
 import { ToolFinder } from "./finder";
 import React, { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -68,6 +69,7 @@ function App() {
     [drag, D] = useState(false);
   const [projectId, setId] = useState(""),
     fileRef = useRef<HTMLInputElement>(null),
+    promptVideoRef = useRef<HTMLInputElement>(null),
     timer = useRef<number>(0),
     current = useRef(""),
     pending = useRef(new Set<string>()),
@@ -261,6 +263,17 @@ function App() {
   const restoreOnly =
     files.length > 0 &&
     files.every((f) => f.name.toLowerCase().endsWith(".zip"));
+  const importForPrompts = async (file: File) => {
+    B(true);
+    await task(async () => {
+      const data = new FormData();
+      data.append("file", file);
+      const result = await api("/projects", data);
+      await refresh();
+      open(result.id, "Scene to AI Prompt");
+    });
+    B(false);
+  };
   const start = async () => {
     B(true);
     await task(async () => {
@@ -904,6 +917,28 @@ function App() {
                     <small>MP4, MOV, MKV, AVI, WebM, M4V, MP3, WAV, M4A</small>
                   </div>
                 </div>
+                <div className="creatorShortcuts">
+                  <button onClick={() => go("SEO Generator")}>
+                    <span className="creatorIcon">
+                      <I.Youtube />
+                    </span>
+                    <span>
+                      <b>SEO Generator</b>
+                      <small>YouTube titles, descriptions & tags</small>
+                    </span>
+                    <I.ArrowRight />
+                  </button>
+                  <button onClick={() => go("Scene to AI Prompt")}>
+                    <span className="creatorIcon">
+                      <I.Clapperboard />
+                    </span>
+                    <span>
+                      <b>Scene to AI Prompt</b>
+                      <small>Image & video prompts for each shot</small>
+                    </span>
+                    <I.ArrowRight />
+                  </button>
+                </div>
                 <div className="overview">
                   {recent(false)}
                   {statusCard}
@@ -1220,6 +1255,62 @@ function App() {
                       </p>
                     </section>
                   </div>
+                ) : view === "SEO Generator" && (project || !projectId) ? (
+                  <SEOGenerator
+                    key={project?.id || "topic"}
+                    p={project}
+                    {...{
+                      go,
+                      options,
+                      state,
+                      notify,
+                      act,
+                      edit,
+                      active,
+                      exportFile,
+                    }}
+                  />
+                ) : view === "Scene to AI Prompt" && !projectId ? (
+                  <section className="panel creatorEmpty stack">
+                    <span className="creatorIcon">
+                      <I.Clapperboard />
+                    </span>
+                    <h3>Choose a reference video</h3>
+                    <p>
+                      Get a still image prompt and a timed video prompt for
+                      every scene. Select your style and aspect ratio, then copy
+                      or download the prompts.
+                    </p>
+                    <div className="row wrap">
+                      <button
+                        className="primary"
+                        disabled={busy}
+                        onClick={() => promptVideoRef.current?.click()}
+                      >
+                        <I.Upload />
+                        {busy ? "Importing…" : "Choose video"}
+                      </button>
+                      <input
+                        ref={promptVideoRef}
+                        hidden
+                        type="file"
+                        accept=".mp4,.mov,.mkv,.avi,.webm,.m4v"
+                        aria-label="Video for scene prompts"
+                        disabled={busy}
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          event.target.value = "";
+                          if (file) importForPrompts(file);
+                        }}
+                      />
+                      <button onClick={() => go("YouTube Import")}>
+                        YouTube Import
+                      </button>
+                      <button onClick={() => go("Instagram Import")}>
+                        Instagram Import
+                      </button>
+                    </div>
+                  </section>
                 ) : project ? (
                   <Workspace
                     {...{

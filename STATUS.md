@@ -2,6 +2,12 @@
 
 This build has a working local analysis path. Full production qualification is pending representative real-world testing. “Verified” means the named path was exercised, with details in [Offline verification](OFFLINE_VERIFICATION.md). “Partial” means some requested behavior remains approximate, narrower than the full specification or unavailable. “Implemented” indicates a code path with incomplete acceptance coverage.
 
+## Creator tools in 1.1
+
+The **SEO Generator** creates editable YouTube metadata from a topic or a project. Local AI can rewrite it in Hindi, Marathi or English. Suggestions use the supplied content without live search metrics. **Scene to AI Prompt** produces separate still and timed video instructions. The app saves prompt settings and includes the results in Markdown and ZIP exports. Both workflows have browser coverage with controlled examples. See the [user guide](docs/USER_GUIDE.md#publishing-and-scene-prompts).
+
+## Analysis and storage
+
 | Specification section | Status | Coverage and limitations |
 |---|---|---|
 | 1–3 | Verified core | Portable browser application, native tools, local storage and real results. No editing or rendering engine. |
@@ -22,7 +28,7 @@ This build has a working local analysis path. Full production qualification is p
 | 35–36 | Verified packaging | 20 specialist skills plus a master, YAML, references, templates, examples and ZIP layouts. Host activation and editorial effectiveness unverified. |
 | 37–40 | Verified core | The installed Qwen3-VL 2B and projector passed a local image check and controlled scene analysis. Timestamped chat and a Hindi draft ran locally. Resume transfers have controlled HTTP tests. Optional Ollama remains untested. |
 | 41–44 | Verified core | Mode selection, dependencies, granular retries and cache reuse. Review steps reports missing files and model requirements. Finish available steps can reuse a previous mode's completed results. |
-| 45–48 | Verified core | 28 destinations and searchable navigation, responsive layout, local fonts, themes, resizable analysis panels, read-only timeline and playback. Some views share the same underlying presentation. |
+| 45–48 | Verified core | 30 destinations and searchable navigation, responsive layout, local fonts, themes, resizable analysis panels, read-only timeline and playback. Some views share the same underlying presentation. |
 | 49–51 | Verified core | SQLite, files, history, reopening, archives, stage checkpoints, verified backup, project storage review, confirmed deletion and style comparison. Combined profiles guide a new blueprint. |
 | 52–53 | Verified | 38 individual files and 9 archives from a controlled project. Export Center provides a single Markdown report, scene preview and copy, and a ZIP with optional PDFs. Full Script displays and exports text without timestamps. Minute Timeline gives one-minute counts with text in CSV. |
 | 54–56 | Partial | M2 tests, serial model execution, low-memory fallback, resource and disk checks, worker restart. Sampled process memory on a short inference run. Longer thermal tests remain pending. |

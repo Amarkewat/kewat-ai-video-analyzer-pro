@@ -15,8 +15,16 @@ it("seeks without losing hours or milliseconds", () => {
   expect(time(3661000)).toBe("01:01:01.000");
 });
 it("displays large sizes", () => expect(size(1073741824)).toBe("1.0 GB"));
-it("routes all destinations without duplicates", () =>
-  expect(new Set(groups.flatMap((x) => x.pages)).size).toBe(28));
+it("routes all destinations without duplicates", () => {
+  const pages = groups.flatMap((x) => x.pages);
+  expect(pages).toHaveLength(30);
+  expect(new Set(pages).size).toBe(pages.length);
+  expect(pages).toEqual(
+    expect.arrayContaining(["Scene to AI Prompt", "SEO Generator"]),
+  );
+  for (const group of groups)
+    expect(group.icons).toHaveLength(group.pages.length);
+});
 it("accepts Instagram video permalinks and blocks other pages", () => {
   expect(
     validInstagramLink("https://www.instagram.com/reel/Ab-C_1/?igsh=sample"),
