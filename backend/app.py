@@ -17,7 +17,9 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import psutil
-from fastapi import FastAPI, Request, UploadFile
+from fastapi import FastAPI, Form, Request, UploadFile
+
+from . import studio
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -170,6 +172,8 @@ def scheduler():
             )
         finally:
             queue_db(query, "UPDATE jobs SET ended=? WHERE id=?", (time.time(), jid))
+            if job["kind"] == "voiceover":
+                studio.cleanup(json.loads(job["args"]))
             if job["kind"] == "backup" and cancelled:
                 try:
                     part = backup_root() / (".kewat-" + jid + ".part")
@@ -185,6 +189,7 @@ def scheduler():
 @asynccontextmanager
 async def lifetime(app):
     init()
+    studio.clean_interrupted()
     STOP.clear()
     runner = threading.Thread(target=scheduler, daemon=True)
     runner.start()
@@ -216,7 +221,7 @@ async def protect(req: Request, call_next):
         return JSONResponse({"detail": "File too large"}, 413)
     resp = await call_next(req)
     resp.headers["Content-Security-Policy"] = (
-        "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+        "default-src 'self'; media-src 'self' blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
     )
     resp.headers["X-Content-Type-Options"] = "nosniff"
     if req.url.path.startswith(BASE):
@@ -386,16 +391,64 @@ def jobs(jid: str, action: str):
             "UPDATE jobs SET status=CASE status WHEN 'queued' THEN 'cancelled' ELSE 'cancelling' END WHERE id=? AND status IN ('queued','running')",
             (jid,),
         )
+        if job["kind"] == "voiceover" and job["status"] == "queued":
+            updated = query("SELECT status FROM jobs WHERE id=?", (jid,))
+            if updated and updated[0]["status"] == "cancelled":
+                studio.cleanup(json.loads(job["args"]))
         if job["kind"] in ("import", "preview", "model") and job["status"] == "queued":
             query("UPDATE settings SET value='false' WHERE key='online'")
         return {}
     if action == "retry":
+        if job["kind"] == "voiceover":
+            raise ValueError("Generate a new take in Voice Studio.")
         if job["kind"] in ("import", "preview", "model"):
             raise ValueError(
                 "Return to the transfer page and confirm the import again."
             )
         return enqueue(job["project"], job["kind"], json.loads(job["args"]))
     raise ValueError("Invalid action")
+
+
+@app.get(BASE + "/studio")
+def voice_library():
+    return studio.library()
+
+
+@app.post(BASE + "/studio/profiles")
+def add_voice(
+    file: UploadFile,
+    name: str = Form(...),
+    transcript: str = Form(...),
+    start: float = Form(...),
+    length: float = Form(...),
+    consent: bool = Form(...),
+):
+    return studio.store_profile(file.file, name, transcript, start, length, consent)
+
+
+@app.post(BASE + "/studio/generate")
+def generate_voice(spec: studio.Narration):
+    return studio.submit(spec)
+
+
+@app.delete(BASE + "/studio/{group}/{key}")
+def forget_voice(group: str, key: str):
+    return studio.remove(group, key)
+
+
+@app.get(BASE + "/studio/{group}/{key}/{name}")
+def studio_audio(group: str, key: str, name: str, download: bool = False):
+    audio = studio.media(group, key, name)
+    filename = (
+        f"AI-Voiceover-{key[:8]}{audio.suffix}"
+        if download and group == "takes"
+        else None
+    )
+    return FileResponse(
+        audio,
+        filename=filename,
+        media_type="audio/mpeg" if name.endswith(".mp3") else "audio/wav",
+    )
 
 
 @app.post(BASE + "/projects")

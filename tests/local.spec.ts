@@ -328,8 +328,14 @@ test("offline reference to export", async ({ page }) => {
     .click();
   await expect(page.getByText("No projects yet")).toBeVisible();
   await page.locator("input[type=file]").setInputFiles(saved);
+  const restored = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/v1/projects") && r.request().method() === "POST",
+    { timeout: 45000 },
+  );
   await page.getByRole("button", { name: "Restore project" }).click();
-  await expect(page.getByText("Scenes · 2")).toBeVisible();
+  expect((await restored).ok()).toBeTruthy();
+  await expect(page.getByText("Scenes · 2")).toBeVisible({ timeout: 15000 });
   await page.getByTitle("Asset Prompts", { exact: true }).click();
   await expect(page.getByText(/1 of \d+ collected/)).toBeVisible();
   await page.locator('aside button[title="Project History"]').click();
@@ -363,7 +369,11 @@ test("Full Script transcribes a fresh import once, then reuses the saved text", 
       file: {
         name: "new-recording.mp4",
         mimeType: "video/mp4",
-        buffer: readFileSync(".run/controlled.mp4"),
+        // A distinct MP4 free box avoids duplicate detection after a restore.
+        buffer: Buffer.concat([
+          readFileSync(".run/controlled.mp4"),
+          Buffer.from([0, 0, 0, 12, 102, 114, 101, 101, 1, 2, 3, 4]),
+        ]),
       },
     },
   });
@@ -388,6 +398,12 @@ test("Full Script transcribes a fresh import once, then reuses the saved text", 
   await page.getByTitle("Dashboard", { exact: true }).click();
   await open.click();
   await expect(script).toContainText(/my fellow Americans/i);
+  const spoken = await script.innerText();
+  await page
+    .locator("main")
+    .getByRole("button", { name: "Voice Studio", exact: true })
+    .click();
+  await expect(page.getByLabel("Narration script")).toHaveValue(spoken);
   expect(jobs).toHaveLength(1);
   expect(JSON.parse(jobs[0])).toMatchObject({
     modules: ["transcription"],
@@ -759,4 +775,130 @@ test("Scene to AI Prompt imports a first video without starting a full analysis"
   ).toBeVisible();
   await expect(page.locator(".heading")).toContainText("direct-scene-demo");
   expect(analyses).toEqual([]);
+});
+
+test("Voice Studio saves only a selected audio clip and forgets it independently", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const external: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().startsWith("http") && new URL(r.url()).hostname !== "127.0.0.1")
+      external.push(r.url());
+  });
+  await page.goto("/");
+  await page
+    .locator(".creatorShortcuts")
+    .getByRole("button", { name: /Voice Studio/ })
+    .click();
+  await page.getByRole("button", { name: "Try a Hindi example" }).click();
+  await expect(page.getByLabel("Narration script")).toHaveValue(/नमस्कार/);
+  const n = 13 * 24000;
+  const audio = Buffer.alloc(44 + 2 * n);
+  audio.write("RIFF", 0);
+  audio.writeUInt32LE(audio.length - 8, 4);
+  audio.write("WAVEfmt ", 8);
+  audio.writeUInt32LE(16, 16);
+  audio.writeUInt16LE(1, 20);
+  audio.writeUInt16LE(1, 22);
+  audio.writeUInt32LE(24000, 24);
+  audio.writeUInt32LE(48000, 28);
+  audio.writeUInt16LE(2, 32);
+  audio.writeUInt16LE(16, 34);
+  audio.write("data", 36);
+  audio.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++)
+    audio.writeInt16LE(Math.round(4000 * Math.sin(i * 0.032)), 44 + 2 * i);
+  await page.getByLabel("Voice sample", { exact: true }).setInputFiles({
+    name: "sample.wav",
+    mimeType: "audio/wav",
+    buffer: audio,
+  });
+  await expect(page.getByLabel("Selected clip")).toBeVisible();
+  const save = page.getByRole("button", { name: "Save voice" });
+  await page.getByLabel("Voice name").fill("Studio test");
+  await page
+    .getByLabel("Words in this clip")
+    .fill("A synthetic signal for the private sample form.");
+  await expect(save).toBeDisabled();
+  await page.getByRole("checkbox", { name: /permission to use/ }).check();
+  await save.click();
+  await expect(page.getByText("Original sample · 10.0 s")).toBeVisible();
+  const player = page.getByLabel("Original voice sample", { exact: true });
+  await expect
+    .poll(() => player.evaluate((el: HTMLAudioElement) => el.duration))
+    .toBe(10);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 930 });
+    expect(
+      await page
+        .locator("main")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    ).toBe(true);
+  }
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Delete voice", exact: true }).click();
+  await expect(page.getByText("Add a voice", { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+  expect(external).toEqual([]);
+});
+
+test("Voice Studio deep link waits for the session cookie on first visit", async ({
+  page,
+}) => {
+  const errors: number[] = [];
+  page.on("response", (r) => {
+    if (r.url().endsWith("/api/v1/studio") && !r.ok()) errors.push(r.status());
+  });
+  let resume!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route("**/api/v1/session", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.goto("/#voice-studio", { waitUntil: "domcontentloaded" });
+  try {
+    await expect(page.getByText("Connecting to Voice Studio…")).toBeVisible();
+  } finally {
+    resume();
+  }
+  await expect(page.getByLabel("Narration script")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("Voice Studio can preview a simulated microphone recording without saving it", async ({
+  page,
+}) => {
+  // Feed the browser a generated signal. Never request a system microphone.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
+      value: async () => {
+        const ctx = new AudioContext();
+        const output = ctx.createMediaStreamDestination();
+        const oscillator = ctx.createOscillator();
+        oscillator.connect(output);
+        oscillator.start();
+        await ctx.resume();
+        return output.stream;
+      },
+    });
+  });
+  await page.goto("/#voice-studio");
+  await page.getByRole("button", { name: "Record", exact: true }).click();
+  const stop = page.getByRole("button", { name: "Stop recording" });
+  await expect(stop).toBeVisible();
+  // Capture longer than the three-second minimum in real time.
+  await page.waitForTimeout(3650);
+  await stop.click();
+  const player = page.getByLabel("Selected clip");
+  await expect(player).toBeVisible();
+  await expect
+    .poll(() =>
+      player.evaluate((element: HTMLAudioElement) => element.duration),
+    )
+    .toBeGreaterThanOrEqual(3);
+  await expect(page.getByRole("button", { name: "Save voice" })).toBeDisabled();
 });

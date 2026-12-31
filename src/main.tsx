@@ -1,3 +1,4 @@
+import { VoiceStudio } from "./voiceStudio";
 import { SEOGenerator } from "./creator";
 import { ToolFinder } from "./finder";
 import React, { useState, useRef, useEffect } from "react";
@@ -26,9 +27,13 @@ import "./style.css";
 const get = (key: string, fallback: any) =>
   JSON.parse(localStorage.getItem("kewat-" + key) || "null") ?? fallback;
 function App() {
+  const [narration, setNarration] = useState("");
+  const [sample, setSample] = useState<File>();
   const [storage, setStorage] = useState<StorageSelection>();
   const [downloaded, setDownloaded] = useState("");
-  const [view, V] = useState("Dashboard"),
+  const [view, V] = useState(
+      location.hash === "#voice-studio" ? "Voice Studio" : "Dashboard",
+    ),
     [state, S] = useState<Data>({
       projects: [],
       jobs: [],
@@ -79,6 +84,28 @@ function App() {
       timer.current = window.setTimeout(() => T(""), 5800);
     };
   const go = (page: string) => {
+    if (
+      page === "Voice Studio" &&
+      view === "Full Script" &&
+      project?.voice?.text
+    ) {
+      if (
+        narration &&
+        narration !== project.voice.text &&
+        !window.confirm("Replace the Voice Studio draft with this full script?")
+      )
+        return;
+      setNarration(project.voice.text);
+    }
+    if (page !== "Voice Studio") setSample(undefined);
+    if (page === "Voice Studio" || location.hash === "#voice-studio")
+      history.replaceState(
+        null,
+        "",
+        location.pathname +
+          location.search +
+          (page === "Voice Studio" ? "#voice-studio" : ""),
+      );
     V(page);
     Q("");
     document.querySelector("main")?.scrollTo(0, 0);
@@ -174,6 +201,10 @@ function App() {
     localStorage.setItem("kewat-light", JSON.stringify(light));
   }, [options, light]);
   useEffect(() => {
+    const studioLink = () => {
+      if (location.hash === "#voice-studio") V("Voice Studio");
+    };
+    window.addEventListener("hashchange", studioLink);
     let es: EventSource | undefined;
     task(async () => {
       const s = await api("/session");
@@ -245,6 +276,7 @@ function App() {
     });
     const interval = setInterval(() => task(refresh), 8000);
     return () => {
+      window.removeEventListener("hashchange", studioLink);
       es?.close();
       clearInterval(interval);
     };
@@ -654,7 +686,7 @@ function App() {
             Cancel
           </button>
         ) : (
-          !["import", "preview", "model"].includes(j.kind) &&
+          !["import", "preview", "model", "voiceover"].includes(j.kind) &&
           ["partial", "failed", "interrupted", "cancelled"].includes(
             j.status,
           ) && (
@@ -721,7 +753,8 @@ function App() {
       onDrop={(e) => {
         e.preventDefault();
         D(false);
-        pick(Array.from(e.dataTransfer.files));
+        if (view === "Voice Studio") setSample(e.dataTransfer.files[0]);
+        else pick(Array.from(e.dataTransfer.files));
       }}
     >
       <input
@@ -938,6 +971,16 @@ function App() {
                     </span>
                     <I.ArrowRight />
                   </button>
+                  <button onClick={() => go("Voice Studio")}>
+                    <span className="creatorIcon">
+                      <I.Mic />
+                    </span>
+                    <span>
+                      <b>Voice Studio</b>
+                      <small>Read a script in your own voice</small>
+                    </span>
+                    <I.ArrowRight />
+                  </button>
                 </div>
                 <div className="overview">
                   {recent(false)}
@@ -967,6 +1010,7 @@ function App() {
                   {project &&
                     title &&
                     view !== "Full Script" &&
+                    view !== "Voice Studio" &&
                     !groups[0].pages.includes(view) &&
                     !groups[3].pages.includes(view) && (
                       <div className="row wrap projectActions">
@@ -1255,6 +1299,22 @@ function App() {
                       </p>
                     </section>
                   </div>
+                ) : view === "Voice Studio" && !session.stages ? (
+                  <p role="status">Connecting to Voice Studio…</p>
+                ) : view === "Voice Studio" ? (
+                  <VoiceStudio
+                    {...{
+                      project,
+                      notify,
+                      queue,
+                      active,
+                      sample,
+                      setSample,
+                      narration,
+                      setNarration,
+                    }}
+                    jobs={state.jobs}
+                  />
                 ) : view === "SEO Generator" && (project || !projectId) ? (
                   <SEOGenerator
                     key={project?.id || "topic"}
@@ -1379,7 +1439,13 @@ function App() {
           </button>
         </div>
       )}
-      {drag && <div className="drag">Drop media to analyze</div>}
+      {drag && (
+        <div className="drag">
+          {view === "Voice Studio"
+            ? "Drop a voice sample"
+            : "Drop media to analyze"}
+        </div>
+      )}
     </div>
   );
 }

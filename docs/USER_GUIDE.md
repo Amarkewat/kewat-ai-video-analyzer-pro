@@ -61,6 +61,24 @@ For older recordings that still show Urdu text, choose **Full Script → हि�
 
 The goal is readable Devanagari for spoken Hindi and Hindustani. This does not translate arbitrary languages into Hindi. **AI report language** controls generated notes separately. If the retry is inconclusive, check the speech model or turn off **Hindi (Devanagari)** and transcribe again to keep the original script. Review names, numbers, overlapping speakers and fast speech against the recording.
 
+## Voice Studio
+
+Open **Voice Studio** from the Dashboard or the Production menu. From **Full Script**, choose **Voice Studio** to start with the current transcript. Review names and numbers before recording. The original transcript stays unchanged when you edit the narration.
+
+1. Select an existing voice, or choose **Add voice**. Record in a quiet room or choose an audio file up to 32 MB. Use your own voice or a voice you have permission to use.
+2. Choose 3 to 20 seconds of one speaker. Play the selection, type the words exactly as spoken, name the profile and confirm permission. Choose **Save voice**. The browser trims the recording before saving it. Only the selected sample and its reference text are needed for new scripts.
+3. Write the narration in the language you want to hear. Select Hindi, English or Marathi. Start with a single sentence. Listen for pronunciation and speaker similarity. Try a different reference if the accent or delivery sounds wrong. Language selection guides speech and does not translate the script.
+4. Set **Speed**, **Pitch** in semitones and **Line pause** in milliseconds. Each new line adds a pause. **Generate voiceover** queues the text for local synthesis. Long scripts are processed in sections. Use **System Monitor** to cancel or inspect progress.
+5. Select a saved recording under **Voiceovers**. Play it, choose **Download MP3** or **Download WAV**, or choose **Reuse script** to revise the text and settings. A draft stays in memory until the tab reloads. A finished recording retains its own copy of the script.
+
+### Local voice setup
+
+The optional engine runs in a separate Python process. This installation checks for an existing VoiceStudio Pro or VoiceStudio Python environment on macOS and a local `k2-fsa/OmniVoice` snapshot with its `audio_tokenizer` subfolder. The normal website setup does not install this optional stack. No voice models are downloaded automatically.
+
+For a different compatible installation, set `KEWAT_VOICE_PYTHON` to the absolute path of its Python executable and `KEWAT_OMNIVOICE_MODEL` to the local model directory in your terminal before launching the server. The environment needs OmniVoice with voice clone prompt support, PyTorch and SoundFile. The app uses FFmpeg to encode the final files. Restart the server after changing the environment.
+
+The private library is under `voice-studio` in the local data directory. It is separate from project backups and report exports. **Delete voice** removes the saved reference and reference text. **Delete audio** removes one generated take, its script and both encoded files. Neither action deletes the original recording or independent downloads. Keep private recordings out of public repositories.
+
 ## Speaker review and mixed speech
 
 In **Settings**, supply up to 240 characters of names and terms in **Speech vocabulary** for the next transcription. For example, enter “MPSC, महाराष्ट्र, भूगोल”. Hints can introduce incorrect words. Compare against playback. **Clean** filters repeated words and common fillers, with a separate **Clean TXT** download. The original recognition remains available.

@@ -133,6 +133,9 @@ export function VoiceScript(props: Data) {
             </button>
           </div>
           <div className="row wrap">
+            <button className="link" onClick={() => go("Voice Studio")}>
+              <I.Mic /> Voice Studio
+            </button>
             <button className="link" onClick={() => go("SEO Generator")}>
               <I.Youtube /> SEO Generator
             </button>

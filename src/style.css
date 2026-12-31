@@ -2022,3 +2022,217 @@ button.dangerButton:hover:not(:disabled) {
     padding: 15px;
   }
 }
+
+/* On-device narration */
+@media (min-width: 781px) {
+  .creatorShortcuts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .creatorShortcuts button {
+    padding: 15px;
+    gap: 10px;
+    min-width: 0;
+  }
+  .creatorShortcuts button > span:nth-child(2) {
+    min-width: 0;
+  }
+}
+@media (min-width: 781px) and (max-width: 1170px) {
+  .creatorShortcuts button > svg.lucide,
+  .creatorShortcuts small {
+    display: none;
+  }
+  .creatorShortcuts button {
+    padding: 11px;
+    font-size: 13px;
+  }
+  .creatorShortcuts .creatorIcon {
+    width: 32px;
+    height: 32px;
+  }
+}
+.voiceStudio,
+.voiceStudio .stack {
+  min-width: 0;
+}
+.voiceGrid,
+.takeGrid {
+  display: grid;
+  grid-template-columns: minmax(265px, 0.87fr) minmax(0, 1.65fr);
+  gap: 18px;
+  align-items: start;
+}
+.voiceGrid .stack,
+.voiceLibrary .stack {
+  gap: 15px;
+}
+.voiceStudio h3 {
+  font-size: 17px;
+  letter-spacing: -0.35px;
+}
+.voiceLibrary h3 small {
+  display: inline;
+}
+.voiceStudio audio {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  display: block;
+}
+.voiceStudio p {
+  font-size: 13px;
+}
+.voiceStudio small {
+  font-size: 12px;
+  line-height: 1.55;
+}
+.voiceBadge {
+  background: var(--hint);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 20px;
+}
+.voiceStudio .voiceRef {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+.voiceRef small {
+  display: block;
+}
+.voicePicker .deleteLink {
+  margin-right: auto;
+}
+.voiceStudio .check input {
+  flex: none;
+}
+.voiceEditor textarea {
+  margin: 0;
+  resize: vertical;
+  line-height: 1.75;
+  min-height: 124px;
+  font-size: 15px;
+}
+.voiceEditor label select {
+  width: auto;
+  margin: 0;
+}
+.readSettings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  padding: 16px 0;
+  border-block: 1px solid var(--border);
+}
+.readSettings label,
+.addVoice label {
+  font-size: 12px;
+}
+.readSettings label b {
+  float: right;
+  font-weight: 550;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.voiceStudio input[type="range"] {
+  margin-top: 9px;
+  height: 16px;
+}
+.voiceWave {
+  display: flex;
+  height: 46px;
+  align-items: center;
+  gap: 1px;
+}
+.voiceWave i {
+  flex: 1;
+  background: var(--line);
+  border-radius: 3px;
+}
+.voiceWave i.chosen {
+  background: var(--accent);
+}
+.takeList {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 242px;
+  overflow-y: auto;
+}
+.takeList button {
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 60px;
+  flex: none;
+  padding: 9px 12px;
+  background: transparent;
+  border-color: var(--border);
+  width: 100%;
+}
+.takeList button.chosen {
+  background: var(--hint);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.takeList span,
+.takeList small,
+.takeList b {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: block;
+}
+.takeList small {
+  margin-top: 3px;
+  color: var(--sub);
+}
+.takeDetail p {
+  max-height: 135px;
+  overflow: auto;
+  white-space: pre-wrap;
+  color: var(--fg);
+  font-size: 15px;
+}
+.voiceStudio .btn {
+  font-size: 12.5px;
+}
+@media (max-width: 960px) {
+  .voiceGrid,
+  .takeGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .takeList {
+    max-height: 160px;
+  }
+}
+@media (max-width: 535px) {
+  .readSettings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .voiceStudio .panel {
+    padding: 16px;
+  }
+  .voiceStudio .btn {
+    padding: 9px;
+    font-size: 12px;
+  }
+  .voiceStudio .voiceEditor button.primary {
+    width: 100%;
+  }
+}
+
+@media (min-width: 961px) and (max-width: 1120px), (max-width: 620px) {
+  .readSettings label b {
+    display: block;
+    float: none;
+  }
+}
