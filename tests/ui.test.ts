@@ -17,10 +17,14 @@ it("seeks without losing hours or milliseconds", () => {
 it("displays large sizes", () => expect(size(1073741824)).toBe("1.0 GB"));
 it("routes all destinations without duplicates", () => {
   const pages = groups.flatMap((x) => x.pages);
-  expect(pages).toHaveLength(30);
+  expect(pages).toHaveLength(31);
   expect(new Set(pages).size).toBe(pages.length);
   expect(pages).toEqual(
-    expect.arrayContaining(["Scene to AI Prompt", "SEO Generator"]),
+    expect.arrayContaining([
+      "Scene to AI Prompt",
+      "SEO Generator",
+      "Voice Studio",
+    ]),
   );
   for (const group of groups)
     expect(group.icons).toHaveLength(group.pages.length);

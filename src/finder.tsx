@@ -4,6 +4,7 @@ import { groups, I } from "./ui";
 const hints: Record<string, string> = {
   "Full Script": "Plain text, copy and download TXT · स्क्रिप्ट",
   "Minute Timeline": "Words by minute, speech rate and CSV · शब्द",
+  "Voice Studio": "Personal voice clone, text to speech, WAV, MP3 · अपनी आवाज़",
   "SEO Generator": "YouTube title ideas, description, tags, hashtags · टाइटल",
   "Scene to AI Prompt": "Image and video prompts for every scene · प्रॉम्प्ट",
   "Asset Library": "Download all assets, frames, text crops and audio · सामग्री",

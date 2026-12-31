@@ -185,6 +185,7 @@ export const groups = [
     pages: [
       "SEO Generator",
       "Scene to AI Prompt",
+      "Voice Studio",
       "Asset Library",
       "Asset Prompts",
       "Recreation Blueprint",
@@ -196,6 +197,7 @@ export const groups = [
     icons: [
       Youtube,
       Clapperboard,
+      Mic,
       Image,
       Component,
       Layers3,

@@ -59,6 +59,10 @@ Open **SEO Generator** on Dashboard to start from a topic, or open it from **Ful
 
 **Scene to AI Prompt** creates a still image prompt and a timed video prompt for each visual scene. Pick a scene, change the visual style or aspect ratio, then copy either prompt or download all of them. See the [step-by-step guide](docs/USER_GUIDE.md#publishing-and-scene-prompts).
 
+## Record a voiceover
+
+Open [Voice Studio](docs/USER_GUIDE.md#voice-studio) from the Dashboard or Full Script. An optional local OmniVoice installation can read edited text using an authorized voice sample. Review the audio and download MP3 or WAV. The voice library stays separate from project exports and backups.
+
 ## Export and manage storage
 
 ![Export Center with Markdown, ZIP and asset options](docs/images/export-center.png)

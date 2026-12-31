@@ -57,6 +57,10 @@ def dispatch(job):
             if "red" not in reply.text.lower():
                 raise ValueError("Vision color check was inconclusive.")
             return {"text": "Passed local image and JSON check"}
+    if kind == "voiceover":
+        from .studio import render
+
+        return render(args)
     p = project(job["project"])
     if kind == "analysis":
         from .analysis import run_analysis
